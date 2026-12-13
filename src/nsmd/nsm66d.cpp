@@ -27,7 +27,7 @@
  * \library       nsm66d application
  * \author        Chris Ahlstrom and other authors; see documentation
  * \date          2025-02-05
- * \updates       2025-04-19
+ * \updates       2026-12-12
  * \version       $Revision$
  * \license       GNU GPL v2 or above
  *
@@ -55,6 +55,17 @@
 #include "util/msgfunctions.hpp"        /* cfg66: util::string_asprintf()   */
 #include "util/filefunctions.hpp"       /* cfg66: util::file_write_lines()  */
 #include "util/ftswalker.hpp"           /* cfg66: util::fts_copy_direc...() */
+
+#if defined USE_CFG66_XDG_CODE
+
+/*
+ * New to the cfg66 library.
+ */
+
+#include "xdg/files.hpp"                /* xdg::make_daemon_directory() etc */
+#include "xdg/formats.hpp"              /* xdg::session_triplets etc        */
+
+#endif
 
 #define NSMD66_APP_NAME                 "nsm66d"
 #define NSMD66_APP_TITLE                "Nsmd 66"
@@ -1410,6 +1421,9 @@ command_client_to_quit (Client * c)
 void
 delete_lock_file (const std::string & filename)
 {
+#if defined USE_CFG66_XDG_CODE
+    (void) xdg::delete_lock_file(filename);
+#else
     bool ok = util::file_delete(filename);
     if (ok)
     {
@@ -1424,6 +1438,7 @@ delete_lock_file (const std::string & filename)
             V(filename), std::strerror(ec)
         );
     }
+#endif
 }
 
 /*
@@ -1442,10 +1457,23 @@ close_session ()
         purge_inactive_clients();
         clear_clients();
 
-        std::string sessionlock = nsm::get_lock_file_name
-        (
-            s_lockfile_directory, s_session_name, s_session_path
-        );
+#if defined USE_CFG66_XDG_CODE
+        std::string sessionlock
+        {
+            xdg::get_lock_file_name
+            (
+                s_lockfile_directory, s_session_name, s_session_path
+            )
+        };
+#else
+        std::string sessionlock
+        {
+            nsm::get_lock_file_name
+            (
+                s_lockfile_directory, s_session_name, s_session_path
+            )
+        };
+#endif
         delete_lock_file(sessionlock);
         util::info_message("Session closed", s_session_path);
         s_session_path.clear();
@@ -1480,7 +1508,11 @@ client_list
 parse_session_file (const std::string & sessionfile)
 {
     client_list result;
+#if defined USE_CFG66_XDG_CODE
+    xdg::session_triplets lineitems = nsm::parse_session_lines(sessionfile);
+#else
     nsm::session_triplets lineitems = nsm::parse_session_lines(sessionfile);
+#endif
     bool ok = ! lineitems.empty();
     if (ok)
     {
@@ -1541,10 +1573,23 @@ load_session_file (const std::string & path)
             "Otherwise, closing and re-opening.",
             V(path), V(s_session_path)
         );
-        std::string sessionlock = nsm::get_lock_file_name
-        (
-            s_lockfile_directory, s_session_name, s_session_path
-        );
+#if defined USE_CFG66_XDG_CODE
+        std::string sessionlock
+        {
+            xdg::get_lock_file_name
+            (
+                s_lockfile_directory, s_session_name, s_session_path
+            )
+        };
+#else
+        std::string sessionlock
+        {
+            nsm::get_lock_file_name
+            (
+                s_lockfile_directory, s_session_name, s_session_path
+            )
+        };
+#endif
         delete_lock_file(sessionlock);
     }
     set_name(path);     /* simple name name for lockfiles and log messages  */
@@ -1556,10 +1601,23 @@ load_session_file (const std::string & path)
      * currently has loaded the session we want to load.
      */
 
-    std::string sessionlock = nsm::get_lock_file_name
-    (
-        s_lockfile_directory, s_session_name, path
-    );
+#if defined USE_CFG66_XDG_CODE
+    std::string sessionlock
+    {
+        xdg::get_lock_file_name
+        (
+            s_lockfile_directory, s_session_name, path
+        )
+    };
+#else
+    std::string sessionlock
+    {
+        nsm::get_lock_file_name
+        (
+            s_lockfile_directory, s_session_name, path
+        )
+    };
+#endif
     if (util::file_exists(sessionlock))
     {
         util::warn_printf
@@ -1786,7 +1844,11 @@ OSC_HANDLER( duplicate )
     (
         "%s/%s", V(s_session_root), &argv[0]->s
     );
+#if defined USE_CFG66_XDG_CODE
+    (void) xdg::mkpath(spath, false);
+#else
     (void) nsm::mkpath(spath, false);
+#endif
 
     /* FIXME:
      *
@@ -1892,7 +1954,16 @@ OSC_HANDLER( newsrv )
     (
         "%s/%s", V(s_session_root), &argv[0]->s
     );
-    if (! nsm::mkpath(spath, true))
+
+    bool success
+    {
+#if defined USE_CFG66_XDG_CODE
+        xdg::mkpath(spath, true)
+#else
+        nsm::mkpath(spath, true)
+#endif
+    };
+    if (! success)
     {
         error_send_ex
         (
@@ -1904,11 +1975,25 @@ OSC_HANDLER( newsrv )
     s_session_path = spath;
     set_name(s_session_path);
 
-    std::string sessionlock = nsm::get_lock_file_name
-    (
-        s_lockfile_directory, s_session_name, s_session_path
-    );
+#if defined USE_CFG66_XDG_CODE
+    std::string sessionlock
+    {
+        xdg::get_lock_file_name
+        (
+            s_lockfile_directory, s_session_name, s_session_path
+        )
+    };
+    xdg::write_lock_file(sessionlock, s_session_path, s_osc_server->url());
+#else
+    std::string sessionlock
+    {
+        nsm::get_lock_file_name
+        (
+            s_lockfile_directory, s_session_name, s_session_path
+        )
+    };
     nsm::write_lock_file(sessionlock, s_session_path, s_osc_server->url());
+#endif
     reply_send_ex(msg, path, "Created." );
 
     if (s_gui_is_active)
@@ -2855,6 +2940,15 @@ void help ()
 bool
 make_daemon_directory ()
 {
+#if defined USE_CFG66_XDG_CODE
+    std::string daemonfile;
+    bool result
+    {
+        xdg::make_daemon_directory(daemonfile, s_lockfile_directory)
+    };
+    (void) daemonfile;      // TODO: daemon is "%s/d/<pid>", not "%s/d"
+    return result;
+#else
     bool result = true;
     std::string daemondirectory = util::string_asprintf
     (
@@ -2881,6 +2975,7 @@ make_daemon_directory ()
      */
 
     return result;
+#endif  // defined USE_CFG66_XDG_CODE
 }
 
 /**

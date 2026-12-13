@@ -1,0 +1,11 @@
+
+Pseudo-MIDI Keyboard:Output		|>		seq24:seq24 in
+
+BCF2000:BCF2000 MIDI 1			||		MIDIpus:Head
+ardour:control					||		MIDIpus:Arm 1
+ardour:control					||		MIDIpus:Arm 2
+envy24control:0 				||		MIDIpus:Arm 3
+
+seq24:[1] seq24 1				|>		ZynAddSubFX:0
+seq24:[10] seq24 10				|>		FLUID Synth (qsynth):0
+

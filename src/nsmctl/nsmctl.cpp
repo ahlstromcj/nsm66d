@@ -96,6 +96,10 @@
 #include "util/msgfunctions.hpp"        /* util::info_message() etc.        */
 #include "util/strfunctions.hpp"        /* CSTR() macro                     */
 
+#if defined USE_CFG66_XDG_CODE
+#include "xdg/files.hpp"                /* xdg::get_xdg_runtime_directory() */
+#endif
+
 #define NSMCTL_APP_NAME         "NSM Control"
 #define NSMCTL_EXE_NAME         "nsmd66"
 #define NSMCTL_APP_TITLE        "NSM Control CLI"

@@ -56,33 +56,6 @@
 
 #define USE_SAMPLE_CODE                 // EXPERIMENTAL
 
-#define JACKPATCH66_JACK_SUPPORT
-#define JACKPATCH66_LIBLO_SUPPORT
-
-#define JACKPATCH66_APP_TITLE "jackpatch66"
-#define JACKPATCH66_CLIENT_NAME "jp66"
-
-#if ! defined JACKPATCH66_VERSION
-#define JACKPATCH66_VERSION "1.0.0"
-#endif
-
-#if defined JACKPATCH66_JACK_SUPPORT
-#include <jack/jack.h>
-#else
-#error Support for JACK required for this class, install jack2
-#endif
-
-#if defined JACKPATCH66_LIBLO_SUPPORT
-#include <lo/lo.h>                      /* library for the OSC protocol     */
-#else
-#error Support for liblo required for this class, install liblo-dev
-#endif
-
-#include <jack/ringbuffer.h>
-
-#define JACK_RINGBUFFER_SIZE    (1024 * 8)
-#define OSC_NAME(name)          osc_ ## name
-
 static lo_server g_lo_server;
 static lo_address g_nsm_lo_address;
 static std::string g_project_file;
@@ -1486,4 +1459,3 @@ main (int argc, char * argv [])
  *
  * vim: sw=4 ts=4 wm=4 et ft=cpp
  */
-
