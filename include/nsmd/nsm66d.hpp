@@ -60,6 +60,8 @@
 #include "osc/endpoint.hpp"             /* osc::endpoint class              */
 #include "util/strfunctions.hpp"        /* util::info_message() etc.        */
 
+#define USE_CFG66_XDG_CODE
+
 class Client
 {
 

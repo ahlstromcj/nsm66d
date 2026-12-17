@@ -27,7 +27,7 @@
  * \library       nsmctl application
  * \author        Chris Ahlstrom and other authors; see documentation
  * \date          2025-03-21
- * \updates       2025-04-20
+ * \updates       2026-12-17
  * \version       $Revision$
  * \license       GNU GPL v2 or above
  *
@@ -89,15 +89,18 @@
 #include <unistd.h>                     /* execvp(3), sleep(3)              */
 
 #include "cfg/appinfo.hpp"              /* cfg66: cfg::set_client_name()    */
-#include "nsm/helpers.hpp"              /* nsm::lookup_active_nsmd_url()    */
 #include "nsm/nsmcontroller.hpp"        /* nsm::nsmcontroller class         */
 #include "util/filefunctions.hpp"       /* util::get_xdg_runtime_directory()*/
 #include "util/ftswalker.hpp"           /* util::ftswalker class & funcs    */
 #include "util/msgfunctions.hpp"        /* util::info_message() etc.        */
 #include "util/strfunctions.hpp"        /* CSTR() macro                     */
 
+#define USE_CFG66_XDG_CODE
+
 #if defined USE_CFG66_XDG_CODE
 #include "xdg/files.hpp"                /* xdg::get_xdg_runtime_directory() */
+#else
+#include "nsm/helpers.hpp"              /* nsm::lookup_active_nsmd_url()    */
 #endif
 
 #define NSMCTL_APP_NAME         "NSM Control"
@@ -399,7 +402,7 @@ bool
 remove_xdg_run_time_directory ()
 {
     bool result = true;
-    std::string runtimedir = util::get_xdg_runtime_directory("nsm");    // "d"
+    std::string runtimedir = xdg::get_xdg_runtime_directory("nsm");    // "d"
     if (! runtimedir.empty())
     {
         result = util::fts_delete_directory(runtimedir);
@@ -556,7 +559,10 @@ main (int argc, char * argv [])
     }
     if (s_do_lookup)                    /* the fallback operation           */
     {
-        std::string nsmurl = nsm::lookup_active_nsmd_url();
+        std::string nsmurl
+        {
+            xdg::lookup_active_url("nsm", "d", "osc")
+        };
         if (nsmurl.empty())
         {
             util::warn_message

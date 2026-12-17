@@ -27,7 +27,7 @@
  * \library       nsm66d application
  * \author        Chris Ahlstrom and other authors; see documentation
  * \date          2025-02-05
- * \updates       2026-12-12
+ * \updates       2026-12-17
  * \version       $Revision$
  * \license       GNU GPL v2 or above
  *
@@ -51,10 +51,11 @@
 #include "nsm66d.hpp"                   /* err-codes, Client class, etc.    */
 #include "cfg/appinfo.hpp"              /* cfg66: cfg::set_client_name()    */
 #include "osc/messages.hpp"             /* nsm66: osc::tag enumeration      */
-#include "nsm/helpers.hpp"              /* nsm66: nsm::session_triplets     */
 #include "util/msgfunctions.hpp"        /* cfg66: util::string_asprintf()   */
 #include "util/filefunctions.hpp"       /* cfg66: util::file_write_lines()  */
 #include "util/ftswalker.hpp"           /* cfg66: util::fts_copy_direc...() */
+
+#define USE_CFG66_XDG_CODE
 
 #if defined USE_CFG66_XDG_CODE
 
@@ -65,6 +66,9 @@
 #include "xdg/files.hpp"                /* xdg::make_daemon_directory() etc */
 #include "xdg/formats.hpp"              /* xdg::session_triplets etc        */
 
+#else
+
+#include "nsm/helpers.hpp"              /* nsm66: nsm::session_triplets     */
 #endif
 
 #define NSMD66_APP_NAME                 "nsm66d"
@@ -673,7 +677,7 @@ get_client_by_address (lo_address addr)
  *
  *  The generate_client_id() function has been replaced with:
  *
- *          nsm::generate_client_id("n----");
+ *          xdg::generate_client_id("n----");
  */
 
 /**
@@ -838,7 +842,7 @@ launch (const std::string & executable, const std::string & clientid)
         std::string base { basename(STR(executable)) } ;
         std::string id
         {
-            clientid.empty() ? nsm::generate_client_id("n----") : clientid
+            clientid.empty() ? xdg::generate_client_id("n----") : clientid
         };
         c = new (std::nothrow) Client(base, executable, id);
         if (not_nullptr(c))
@@ -1095,7 +1099,7 @@ OSC_HANDLER( announce )
         {
             c = new (std::nothrow) Client();
             c->exe_path(exe);           /* executable path from argv[2]     */
-            c->client_id(nsm::generate_client_id("n----"));
+            c->client_id(xdg::generate_client_id("n----"));
         }
         else
             expected_client = true;
@@ -1509,7 +1513,7 @@ parse_session_file (const std::string & sessionfile)
 {
     client_list result;
 #if defined USE_CFG66_XDG_CODE
-    xdg::session_triplets lineitems = nsm::parse_session_lines(sessionfile);
+    xdg::session_triplets lineitems = xdg::parse_session_lines(sessionfile);
 #else
     nsm::session_triplets lineitems = nsm::parse_session_lines(sessionfile);
 #endif
@@ -1738,7 +1742,7 @@ load_session_file (const std::string & path)
      * We can create the lockfile now.
      */
 
-    nsm::write_lock_file(sessionlock, s_session_path, s_osc_server->url());
+    xdg::write_lock_file(sessionlock, s_session_path, s_osc_server->url());
     util::info_message("Session was loaded", s_session_path);
     newclients.clear();
     if (s_gui_is_active)
@@ -3234,14 +3238,14 @@ main (int argc, char * argv [])
      * bool ok = nsm::make_xdg_runtime_lock_directory(s_session_subdir);
      */
 
-    bool ok = nsm::make_xdg_runtime_lock_directory(s_lockfile_directory);
+    bool ok = xdg::make_xdg_runtime_lock_directory(s_lockfile_directory, "nsm");
     if (ok)
     {
-        ok = nsm::make_daemon_directory(s_lockfile_directory, s_daemon_file);
+        ok = xdg::make_daemon_directory(s_daemon_file, s_lockfile_directory);
         if (ok)
         {
             if (s_session_root.empty())
-                ok = nsm::make_session_root(s_session_root);    /* fill root    */
+                ok = xdg::make_local_session_root(s_session_root, "nsm");
         }
     }
     if (ok)

@@ -32,7 +32,7 @@
  * \library       alsapatch66 application
  * \author        Chris Ahlstrom and other authors; see documentation
  * \date          2026-12-10
- * \updates       2026-12-13
+ * \updates       2026-12-17
  * \version       $Revision$
  * \license       GNU GPL v2 or above
  *
@@ -59,12 +59,15 @@
 
 #include "alsapatch66.hpp"              /* application data types           */
 #include "cfg/appinfo.hpp"              /* cfg66: cfg::set_client_name()    */
-#include "nsm/helpers.hpp"              /* nsm66: nsm::extract_xxx() funcs  */
 #include "osc/lowrapper.hpp"            /* nsm66: LO_TT_IMMEDIATE_2         */
 #include "osc/messages.hpp"             /* nsm66: osc::tag enumeration      */
 #include "util/msgfunctions.hpp"        /* cfg66: util::info_printf()       */
 #include "util/filefunctions.hpp"       /* cfg66: util::file_write_lines()  */
 #include "util/strfunctions.hpp"        /* cfg66: util::string_asprintf()   */
+
+#if 0
+#include "nsm/helpers.hpp"              /* nsm66: nsm::session_triplets     */
+#endif
 
 snd_seq_t * s_seq { nullptr };
 

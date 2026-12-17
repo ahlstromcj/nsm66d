@@ -24,7 +24,7 @@
  * \library       jackpatch66 application
  * \author        Chris Ahlstrom and other authors; see documentation
  * \date          2025-02-14
- * \updates       2025-04-20
+ * \updates       2026-12-17
  * \version       $Revision$
  * \license       GNU GPL v2 or above
  *
@@ -47,21 +47,26 @@
 
 #include "jackpatch66.hpp"              /* application data types           */
 #include "cfg/appinfo.hpp"              /* cfg66: cfg::set_client_name()    */
-#include "nsm/helpers.hpp"              /* nsm66: nsm::extract_xxx() funcs  */
 #include "osc/lowrapper.hpp"            /* nsm66: LO_TT_IMMEDIATE_2         */
 #include "osc/messages.hpp"             /* nsm66: osc::tag enumeration      */
 #include "util/msgfunctions.hpp"        /* cfg66: util::info_printf()       */
 #include "util/filefunctions.hpp"       /* cfg66: util::file_write_lines()  */
 #include "util/strfunctions.hpp"        /* cfg66: util::string_asprintf()   */
+#include "xdg/files.hpp"                /* cfg66: xdg::files module         */
+#include "xdg/formats.hpp"              /* cfg66: xdg::formats module       */
+
+#if 0
+#include "nsm/helpers.hpp"              /* nsm66: nsm::session_triplets     */
+#endif
 
 #define USE_SAMPLE_CODE                 // EXPERIMENTAL
 
 static lo_server g_lo_server;
 static lo_address g_nsm_lo_address;
 static std::string g_project_file;
-static int g_jack_portname_sz = 0;  // defined after jack client activated
-static bool g_nsm_is_active = false;
-static bool g_die_now = false;
+static int g_jack_portname_sz { 0 };    // defined after jack client activated
+static bool g_nsm_is_active { false };
+static bool g_die_now { false };
 static patch_list g_patch_list;
 static port_list g_known_ports;
 
@@ -234,7 +239,7 @@ remove_known_port (const std::string & portname)
  * Warning:
  *
  *      ISO C++11 doesn't support the 'm' scanf() flag. Therefore we replace it
- *      with a new process_patch(), which calls nsm::process_patch().
+ *      with a new process_patch(), which calls xdg::process_patch().
  */
 
 #if defined USE_PROCESS_PATCH_SSCANF
@@ -334,18 +339,18 @@ process_patch (const std::string & patch)
     std::string leftp;               /* left playback port   */
     std::string rightc;              /* right capture client */
     std::string rightp;              /* right playback port  */
-    nsm::patch_direction dir = nsm::process_patch
+    xdg::patch_direction dir = xdg::process_patch
     (
         patch, leftc, leftp, rightc, rightp
     );
-    if (dir == nsm::patch_direction::error)
+    if (dir == xdg::patch_direction::error)
     {
         util::error_message("Failed to parse", patch);
         return false;
     }
 
     /*
-     * Trim space? Why? If needed, do it in nsm::process_patch().
+     * Trim space? Why? If needed, do it in xdg::process_patch().
      */
 
 #if 0
@@ -362,7 +367,7 @@ process_patch (const std::string & patch)
     patch_record pr;
     switch (dir)
     {
-        case nsm::patch_direction::left:    /* '<' char not used, AFAICT    */
+        case xdg::patch_direction::left:    /* '<' char not used, AFAICT    */
 
             pr.pr_src.client = rightc;
             pr.pr_src.port   = rightp;
@@ -371,7 +376,7 @@ process_patch (const std::string & patch)
             enqueue(pr);
             break;
 
-        case nsm::patch_direction::right:   /* '>' character                */
+        case xdg::patch_direction::right:   /* '>' character                */
 
             pr.pr_src.client = leftc;
             pr.pr_src.port   = leftp;
@@ -380,7 +385,7 @@ process_patch (const std::string & patch)
             enqueue(pr);
             break;
 
-        case nsm::patch_direction::duplex:  /* '|' char not used, AFAICT    */
+        case xdg::patch_direction::duplex:  /* '|' char not used, AFAICT    */
 
             {
                 pr.pr_src.client = rightc;
@@ -537,7 +542,7 @@ do_for_matching_patches
 
     std::string client;
     std::string port;
-    bool ok = nsm::extract_client_port(fullportname, client, port);
+    bool ok = xdg::extract_client_port(fullportname, client, port);
     if (ok)
     {
         for (auto & pr : g_patch_list)
@@ -1426,7 +1431,7 @@ main (int argc, char * argv [])
     {
         std::string nsmurl { util::get_env("NSM_URL") };
         if (nsmurl.empty())
-            nsmurl = nsm::lookup_active_nsmd_url();
+            nsmurl = xdg::lookup_active_url("nsm", "d", "osc");
 
         if (nsmurl.empty())
         {
